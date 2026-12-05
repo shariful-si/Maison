@@ -432,7 +432,7 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
 
       for (let page = 1; page <= 10; page++) {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
+        const timeout = setTimeout(() => controller.abort(), 3500);
         let res: Response;
         try {
           res = await fetch(`https://sundora.com.bd/products.json?limit=250&page=${page}`, {
@@ -443,9 +443,11 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
             },
             signal: controller.signal,
           });
-        } finally {
+        } catch {
           clearTimeout(timeout);
+          break;
         }
+        clearTimeout(timeout);
         if (!res.ok) break;
         const data = (await res.json()) as { products?: ShopifyProduct[] };
         const rawProducts = data.products || [];

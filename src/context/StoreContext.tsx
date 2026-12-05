@@ -237,16 +237,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const reloadCatalog = useCallback(async () => {
     setIsLoadingCatalog(true);
     setCatalogError(null);
-    try {
-      const res = await fetch('/api/products');
-      if (!res.ok) throw new Error('Unable to load the fragrance collection.');
-      const data = (await res.json()) as { products?: FragranceProduct[] };
-      setProducts(Array.isArray(data.products) ? data.products : []);
-    } catch (err) {
-      setCatalogError(err instanceof Error ? err.message : 'Unable to load the collection.');
-    } finally {
-      setIsLoadingCatalog(false);
+    let lastError: Error | null = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('/api/products', {
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) {
+          throw new Error('Unable to load the fragrance collection.');
+        }
+        const data = (await res.json()) as { products?: FragranceProduct[] };
+        if (!Array.isArray(data.products)) {
+          throw new Error('Unable to load the fragrance collection.');
+        }
+        setProducts(data.products);
+        setIsLoadingCatalog(false);
+        return;
+      } catch (err) {
+        lastError =
+          err instanceof Error ? err : new Error('Unable to load the fragrance collection.');
+        if (attempt === 0) {
+          await new Promise((resolve) => window.setTimeout(resolve, 450));
+        }
+      }
     }
+
+    setCatalogError(lastError?.message || 'Unable to load the fragrance collection.');
+    setIsLoadingCatalog(false);
   }, []);
 
   useEffect(() => {

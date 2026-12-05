@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { SEED_CATALOG } from './seedCatalog';
 
 export type FragranceCategory = 'men' | 'women' | 'unisex' | 'niche';
 export type OrderStatus = 'pending' | 'confirmed' | 'delivered';
@@ -324,9 +325,15 @@ export function loadStore(): StoreData {
     try {
       const raw = fs.readFileSync(readCandidate, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<StoreData>;
+      const parsedCatalog = Array.isArray(parsed.catalog) ? parsed.catalog : [];
       storeCache = {
-        catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
-        lastSyncedAt: typeof parsed.lastSyncedAt === 'number' ? parsed.lastSyncedAt : null,
+        catalog: parsedCatalog.length > 0 ? parsedCatalog : SEED_CATALOG,
+        lastSyncedAt:
+          typeof parsed.lastSyncedAt === 'number'
+            ? parsed.lastSyncedAt
+            : parsedCatalog.length > 0
+              ? null
+              : Date.now(),
         orders:
           Array.isArray(parsed.orders) && parsed.orders.length > 0
             ? parsed.orders.map((o) => {
@@ -361,12 +368,12 @@ export function loadStore(): StoreData {
       };
       return storeCache;
     } catch {
-      // fall through to fresh store
+      // fall through to seeded store
     }
   }
   storeCache = {
-    catalog: [],
-    lastSyncedAt: null,
+    catalog: SEED_CATALOG,
+    lastSyncedAt: Date.now(),
     orders: SEED_ORDERS,
     preOrders: [],
     clubEmails: [],
