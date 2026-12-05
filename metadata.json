@@ -1,0 +1,6 @@
+{
+  "name": "Maison de L'Original — Authentic Luxury Fragrances, Dhaka",
+  "description": "Authentic luxury fragrances, curated and delivered across Dhaka and Bangladesh with an unforgettable unboxing experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
