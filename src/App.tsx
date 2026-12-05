@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { OrderPendingPage } from './pages/OrderPendingPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ShoppingBagPage } from './pages/ShoppingBagPage';
+import { WishlistPage } from './pages/WishlistPage';
 
 function AppRoutes() {
   const { route } = useStore();
@@ -15,6 +16,8 @@ function AppRoutes() {
     switch (route.page) {
       case 'product':
         return <ProductDetailPage productId={route.id} />;
+      case 'wishlist':
+        return <WishlistPage />;
       case 'bag':
         return <ShoppingBagPage />;
       case 'checkout':

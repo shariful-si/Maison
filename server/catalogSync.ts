@@ -5,10 +5,11 @@ import {
   ServerProduct,
   ServerVariation,
 } from './store';
-import { mergeMultiSourceCatalogs } from './catalogMerger';
+import { mergeTripleSources } from './catalogMerger';
 import { fetchPerfumeShopCatalog } from './perfumeshopSource';
+import { fetchFragranceBDCatalog } from './fragrancebdSource';
 
-const MARKUP_MULTIPLIER = 1.25; // +25% markup applied server-side
+const MARKUP_MULTIPLIER = 1.19; // +19% markup applied server-side
 const SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
 interface ShopifyVariant {
@@ -399,9 +400,22 @@ let syncInFlight: Promise<ServerProduct[]> | null = null;
 
 export async function syncCatalogFromSource(force = false): Promise<ServerProduct[]> {
   const store = loadStore();
+  const hasAllThreeSources =
+    store.catalog.some((p) => p.id.startsWith('fbd-') || p.sourceWeb === 'fragrancebd') &&
+    store.catalog.some((p) => p.id.startsWith('psb-') || p.sourceWeb === 'perfumeshop');
+  const hasStaleUnsplashImages = store.catalog.some((p) =>
+    p.img.includes('unsplash.com')
+  );
+  const hasStaleMarkup = store.catalog.some(
+    (p) => p.basePrice > 0 && Math.abs(p.price - Math.round(p.basePrice * MARKUP_MULTIPLIER)) > 1
+  );
+
   if (
     !force &&
     store.catalog.length > 0 &&
+    hasAllThreeSources &&
+    !hasStaleUnsplashImages &&
+    !hasStaleMarkup &&
     typeof store.catalog[0]?.popularityRank === 'number' &&
     store.lastSyncedAt &&
     Date.now() - store.lastSyncedAt < SYNC_INTERVAL_MS
@@ -417,17 +431,43 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
       const seenHandles = new Set<string>();
 
       for (let page = 1; page <= 10; page++) {
-        const res = await fetch(`https://sundora.com.bd/products.json?limit=250&page=${page}`, {
-          headers: { Accept: 'application/json' },
-        });
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        let res: Response;
+        try {
+          res = await fetch(`https://sundora.com.bd/products.json?limit=250&page=${page}`, {
+            headers: {
+              Accept: 'application/json',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+            },
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeout);
+        }
         if (!res.ok) break;
         const data = (await res.json()) as { products?: ShopifyProduct[] };
         const rawProducts = data.products || [];
         if (!rawProducts.length) break;
 
+        const EXCLUDED_TYPES = new Set([
+          'TOYS',
+          'BOOK',
+          'BOOKS',
+          'COSMETICS',
+          'COSMETICS AND MAKEUP',
+          'MAKEUP',
+          'SKINCARE',
+          'CANDLE',
+        ]);
         for (const item of rawProducts) {
           const pType = (item.product_type || '').trim().toUpperCase();
-          if (!['PERFUME', 'GIFT SET', 'MINIATURE'].includes(pType)) continue;
+          if (EXCLUDED_TYPES.has(pType)) continue;
+          const title = (item.title || '').toLowerCase();
+          if (/\b(toy|doll|puzzle|book|novel|skincare|cleanser|cream|serum|lipstick|mascara)\b/.test(title)) {
+            continue;
+          }
           if (seenHandles.has(item.handle)) continue;
           const mapped = transformShopifyProduct(item);
           if (mapped) {
@@ -439,17 +479,25 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
         if (rawProducts.length < 250) break;
       }
 
-      // Multi-source aggregation: Source A (Sundora) + Source B (Perfume Shop BD)
+      // Multi-source aggregation across 3 connected web sources:
+      // Source A: Sundora (https://sundora.com.bd)
+      // Source B: Perfume Shop BD (https://perfumeshop.com.bd)
+      // Source C: FragranceBD (https://fragrancebd.com)
       let sourceAProducts = collected;
       if (sourceAProducts.length === 0 && store.catalog.length > 0) {
-        sourceAProducts = store.catalog;
+        sourceAProducts = store.catalog.filter(
+          (p) => !p.id.startsWith('psb-') && !p.id.startsWith('fbd-')
+        );
       }
 
-      // Fetch Source B (https://perfumeshop.com.bd)
-      const sourceBProducts = await fetchPerfumeShopCatalog();
+      // Fetch Source B & Source C in parallel
+      const [sourceBProducts, sourceCProducts] = await Promise.all([
+        fetchPerfumeShopCatalog(),
+        fetchFragranceBDCatalog(),
+      ]);
 
-      // Merge catalogs with cross-availability & cheaper price selection (+25% markup)
-      const merged = mergeMultiSourceCatalogs(sourceAProducts, sourceBProducts, {
+      // Merge catalogs with cross-availability & cheapest price selection (+19% markup)
+      const merged = mergeTripleSources(sourceAProducts, sourceBProducts, sourceCProducts, {
         markupMultiplier: MARKUP_MULTIPLIER,
       });
 
@@ -481,7 +529,9 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
 
 export function startScheduledCatalogSync(): void {
   void syncCatalogFromSource(false);
-  setInterval(() => {
-    void syncCatalogFromSource(true);
-  }, SYNC_INTERVAL_MS);
+  if (!process.env.VERCEL) {
+    setInterval(() => {
+      void syncCatalogFromSource(true);
+    }, SYNC_INTERVAL_MS);
+  }
 }

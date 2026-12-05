@@ -1,4 +1,4 @@
-import { Minus, Moon, Plus, ShoppingBag, Sun, Trash2 } from 'lucide-react';
+import { Heart, Minus, Moon, Plus, ShoppingBag, Sun, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HomeFooter } from '../components/Footer';
 import { FragranceImage } from '../components/FragranceImage';
@@ -7,7 +7,8 @@ import { useStore } from '../context/StoreContext';
 const SPRING_TRANSITION = { type: 'spring' as const, stiffness: 120, damping: 25 };
 
 export function ShoppingBagPage() {
-  const { bag, bagTotal, updateBagQty, removeBagItem, navigate, isDark, toggleTheme } = useStore();
+  const { bag, bagTotal, updateBagQty, removeBagItem, wishlistCount, navigate, isDark, toggleTheme } =
+    useStore();
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface">
@@ -35,6 +36,15 @@ export function ShoppingBagPage() {
               className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 border border-light-outline-variant dark:border-dark-outline-variant"
             >
               {isDark ? <Sun className="w-4 h-4" strokeWidth={1.4} /> : <Moon className="w-4 h-4" strokeWidth={1.4} />}
+            </button>
+            <button
+              type="button"
+              aria-label="Open wishlist"
+              onClick={() => navigate({ page: 'wishlist' })}
+              className="inline-flex items-center justify-center gap-2 h-9 sm:h-10 px-3 sm:px-3.5 border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+            >
+              <Heart className="w-4 h-4" strokeWidth={1.4} />
+              <span className="font-body text-xs font-medium tabular-nums">{wishlistCount}</span>
             </button>
             <button
               type="button"

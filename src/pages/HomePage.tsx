@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CreditCard,
+  Heart,
   Package,
   Search,
   ShieldCheck,
@@ -60,11 +61,15 @@ function SeasonalCarousel({
   subtitle,
   items,
   onSelect,
+  isInWishlist,
+  onToggleWishlist,
 }: {
   title: string;
   subtitle: string;
   items: FragranceProduct[];
   onSelect: (id: string) => void;
+  isInWishlist: (id: string) => boolean;
+  onToggleWishlist: (id: string) => void;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -122,49 +127,73 @@ function SeasonalCarousel({
           ref={railRef}
           className="flex items-stretch gap-5 sm:gap-6 md:gap-8 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
         >
-          {items.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onSelect(p.id)}
-              className="flex-shrink-0 w-[74vw] sm:w-[270px] md:w-[295px] snap-start text-left border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-300 flex flex-col"
-            >
-              <div className="aspect-[4/5] w-full bg-light-surface-container-low dark:bg-dark-surface-container p-9 sm:p-10 flex items-center justify-center relative">
-                <FragranceImage
-                  src={p.img}
-                  alt={p.name}
-                  className="w-[70%] h-[70%] object-contain"
-                />
-                {!p.available && (
-                  <span className="absolute top-4 left-4 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary px-2.5 py-1 font-body text-[10px] font-medium tracking-[0.02em]">
-                    Pre-Order
-                  </span>
-                )}
-              </div>
+          {items.map((p) => {
+            const saved = isInWishlist(p.id);
+            return (
+              <article
+                key={p.id}
+                className="relative flex-shrink-0 w-[74vw] sm:w-[270px] md:w-[295px] snap-start border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-300 flex flex-col"
+              >
+                <button
+                  type="button"
+                  aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+                  aria-pressed={saved}
+                  onClick={() => onToggleWishlist(p.id)}
+                  className={`absolute top-3 right-3 z-10 w-10 h-10 flex items-center justify-center border transition-colors ${
+                    saved
+                      ? 'bg-light-primary text-light-on-primary border-light-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
+                      : 'bg-light-surface/90 dark:bg-dark-surface/90 border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${saved ? 'fill-current' : ''}`}
+                    strokeWidth={1.4}
+                  />
+                </button>
 
-              <div className="w-full flex-1 px-6 py-7 flex flex-col justify-between gap-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <div className="space-y-2">
-                  <span className="block font-body text-[11px] font-medium tracking-[0.04em] uppercase text-light-outline dark:text-dark-outline truncate">
-                    {p.brand}
-                  </span>
-                  <h3 className="font-headline text-[17px] font-semibold leading-snug tracking-[-0.015em] text-light-on-surface dark:text-dark-on-surface line-clamp-2 min-h-[2.95rem]">
-                    {p.name}
-                  </h3>
-                  <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                    {p.concentration}
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-between">
-                  <span className="font-body text-[15px] font-semibold tracking-[-0.01em] tabular-nums">
-                    ৳ {p.price.toLocaleString('en-US')}
-                  </span>
-                  <span className="font-body text-xs font-medium text-light-outline dark:text-dark-outline">
-                    {p.available ? 'In Stock' : 'Reserve'}
-                  </span>
-                </div>
-              </div>
-            </button>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => onSelect(p.id)}
+                  className="flex-1 flex flex-col text-left"
+                >
+                  <div className="aspect-[4/5] w-full bg-light-surface-container-low dark:bg-dark-surface-container p-9 sm:p-10 flex items-center justify-center relative">
+                    <FragranceImage
+                      src={p.img}
+                      alt={p.name}
+                      className="w-[70%] h-[70%] object-contain"
+                    />
+                    {!p.available && (
+                      <span className="absolute top-4 left-4 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary px-2.5 py-1 font-body text-[10px] font-medium tracking-[0.02em]">
+                        Pre-Order
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="w-full flex-1 px-6 py-7 flex flex-col justify-between gap-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    <div className="space-y-2">
+                      <span className="block font-body text-[11px] font-medium tracking-[0.04em] uppercase text-light-outline dark:text-dark-outline truncate">
+                        {p.brand}
+                      </span>
+                      <h3 className="font-headline text-[17px] font-semibold leading-snug tracking-[-0.015em] text-light-on-surface dark:text-dark-on-surface line-clamp-2 min-h-[2.95rem]">
+                        {p.name}
+                      </h3>
+                      <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {p.concentration}
+                      </p>
+                    </div>
+                    <div className="pt-4 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-between">
+                      <span className="font-body text-[15px] font-semibold tracking-[-0.01em] tabular-nums">
+                        ৳ {p.price.toLocaleString('en-US')}
+                      </span>
+                      <span className="font-body text-xs font-medium text-light-outline dark:text-dark-outline">
+                        {p.available ? 'In Stock' : 'Reserve'}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              </article>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -172,7 +201,15 @@ function SeasonalCarousel({
 }
 
 export function HomePage() {
-  const { products, isLoadingCatalog, catalogError, reloadCatalog, navigate } = useStore();
+  const {
+    products,
+    isLoadingCatalog,
+    catalogError,
+    reloadCatalog,
+    navigate,
+    isInWishlist,
+    toggleWishlist,
+  } = useStore();
   const [activeCategory, setActiveCategory] = useState<'all' | FragranceCategory>('all');
   const [activeProfile, setActiveProfile] = useState<string>('All');
   const [activeBrand, setActiveBrand] = useState<string>('All');
@@ -334,12 +371,16 @@ export function HomePage() {
             subtitle="Maison de L'Original's"
             items={winterProducts}
             onSelect={(id) => navigate({ page: 'product', id })}
+            isInWishlist={isInWishlist}
+            onToggleWishlist={toggleWishlist}
           />
           <SeasonalCarousel
             title="Summer Selection"
             subtitle="Maison de L'Original's"
             items={summerProducts}
             onSelect={(id) => navigate({ page: 'product', id })}
+            isInWishlist={isInWishlist}
+            onToggleWishlist={toggleWishlist}
           />
         </section>
 
@@ -571,60 +612,86 @@ export function HomePage() {
             ) : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 md:gap-10 items-stretch">
-                  {visibleCatalog.map((p, idx) => (
-                    <motion.button
-                      key={p.id}
-                      type="button"
-                      onClick={() => navigate({ page: 'product', id: p.id })}
-                      initial={{ opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      transition={{ ...SPRING_TRANSITION, delay: Math.min((idx % 3) * 0.06, 0.2) }}
-                      className="h-full flex flex-col text-left border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-300"
-                    >
-                      <div className="w-full aspect-[4/5] bg-light-surface-container-low dark:bg-dark-surface-container p-9 sm:p-10 relative flex items-center justify-center">
-                        <FragranceImage
-                          src={p.img}
-                          alt={p.name}
-                          className="w-[70%] h-[70%] object-contain"
-                        />
-                        {!p.available && (
-                          <span className="absolute top-4 left-4 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary px-3 py-1 font-body text-[10px] font-medium tracking-[0.02em]">
-                            Sold Out · Pre-Order
-                          </span>
-                        )}
-                      </div>
+                  {visibleCatalog.map((p, idx) => {
+                    const saved = isInWishlist(p.id);
+                    return (
+                      <motion.article
+                        key={p.id}
+                        initial={{ opacity: 0, y: 18 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-40px' }}
+                        transition={{ ...SPRING_TRANSITION, delay: Math.min((idx % 3) * 0.06, 0.2) }}
+                        className="relative h-full flex flex-col border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-300"
+                      >
+                        <button
+                          type="button"
+                          aria-label={
+                            saved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`
+                          }
+                          aria-pressed={saved}
+                          onClick={() => toggleWishlist(p.id)}
+                          className={`absolute top-3 right-3 z-10 w-10 h-10 flex items-center justify-center border transition-colors ${
+                            saved
+                              ? 'bg-light-primary text-light-on-primary border-light-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
+                              : 'bg-light-surface/90 dark:bg-dark-surface/90 border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary'
+                          }`}
+                        >
+                          <Heart
+                            className={`w-4 h-4 ${saved ? 'fill-current' : ''}`}
+                            strokeWidth={1.4}
+                          />
+                        </button>
 
-                      <div className="w-full p-6 sm:p-7 md:p-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex-1 flex flex-col justify-between gap-5">
-                        <div className="space-y-2">
-                          <span className="block font-body text-[11px] font-medium tracking-[0.04em] uppercase text-light-outline dark:text-dark-outline">
-                            {p.brand}
-                          </span>
-                          <h3 className="font-headline text-lg md:text-[19px] font-semibold leading-snug tracking-[-0.015em] text-light-on-surface dark:text-dark-on-surface">
-                            {p.name}
-                          </h3>
-                          <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-0.5">
-                            {p.concentration}
-                          </p>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'product', id: p.id })}
+                          className="w-full h-full flex flex-col text-left"
+                        >
+                          <div className="w-full aspect-[4/5] bg-light-surface-container-low dark:bg-dark-surface-container p-9 sm:p-10 relative flex items-center justify-center">
+                            <FragranceImage
+                              src={p.img}
+                              alt={p.name}
+                              className="w-[70%] h-[70%] object-contain"
+                            />
+                            {!p.available && (
+                              <span className="absolute top-4 left-4 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary px-3 py-1 font-body text-[10px] font-medium tracking-[0.02em]">
+                                Sold Out · Pre-Order
+                              </span>
+                            )}
+                          </div>
 
-                        <div className="flex items-center justify-between pt-5 border-t border-light-outline-variant dark:border-dark-outline-variant">
-                          <span className="font-body text-[15px] font-semibold tracking-[-0.01em] tabular-nums">
-                            ৳ {p.price.toLocaleString('en-US')}
-                          </span>
-                          <span
-                            className={`font-body text-xs font-medium ${
-                              p.available
-                                ? 'text-light-on-surface dark:text-dark-on-surface'
-                                : 'text-light-outline dark:text-dark-outline'
-                            }`}
-                          >
-                            {p.available ? 'In Stock' : 'Pre-Order'}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.button>
-                  ))}
+                          <div className="w-full p-6 sm:p-7 md:p-8 border-t border-light-outline-variant dark:border-dark-outline-variant flex-1 flex flex-col justify-between gap-5">
+                            <div className="space-y-2">
+                              <span className="block font-body text-[11px] font-medium tracking-[0.04em] uppercase text-light-outline dark:text-dark-outline">
+                                {p.brand}
+                              </span>
+                              <h3 className="font-headline text-lg md:text-[19px] font-semibold leading-snug tracking-[-0.015em] text-light-on-surface dark:text-dark-on-surface">
+                                {p.name}
+                              </h3>
+                              <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-0.5">
+                                {p.concentration}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between pt-5 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                              <span className="font-body text-[15px] font-semibold tracking-[-0.01em] tabular-nums">
+                                ৳ {p.price.toLocaleString('en-US')}
+                              </span>
+                              <span
+                                className={`font-body text-xs font-medium ${
+                                  p.available
+                                    ? 'text-light-on-surface dark:text-dark-on-surface'
+                                    : 'text-light-outline dark:text-dark-outline'
+                                }`}
+                              >
+                                {p.available ? 'In Stock' : 'Pre-Order'}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      </motion.article>
+                    );
+                  })}
                 </div>
 
                 {visibleCount < filteredCatalog.length && (

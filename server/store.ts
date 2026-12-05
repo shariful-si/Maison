@@ -1,9 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export type FragranceCategory = 'men' | 'women' | 'unisex' | 'niche';
 export type OrderStatus = 'pending' | 'confirmed' | 'delivered';
+
+export type SourceWebKey = 'sundora' | 'perfumeshop' | 'fragrancebd';
 
 export interface ServerVariation {
   id: string;
@@ -12,6 +15,9 @@ export interface ServerVariation {
   basePrice: number;
   available: boolean;
   note: string;
+  sourceWeb?: SourceWebKey;
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 export interface ServerProduct {
@@ -35,6 +41,9 @@ export interface ServerProduct {
   seasonHint: 'winter' | 'summer' | 'all';
   popularityRank: number;
   variations: ServerVariation[];
+  sourceWeb?: SourceWebKey;
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 export interface PublicVariation {
@@ -74,7 +83,11 @@ export interface OrderItemInput {
   spec: string;
   qty: number;
   price: number;
+  basePrice?: number;
   isPreOrder: boolean;
+  sourceWeb?: SourceWebKey;
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 export interface OrderRecord {
@@ -92,6 +105,7 @@ export interface OrderRecord {
   priority: boolean;
   date: string;
   createdAt: number;
+  sourceWebs?: string[];
 }
 
 export interface PreOrderRecord {
@@ -113,8 +127,33 @@ export interface StoreData {
   adminHash: string | null;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+function resolveDataDir(): string {
+  const localDir = path.resolve(process.cwd(), 'data');
+  if (!process.env.VERCEL) {
+    try {
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return localDir;
+    } catch {
+      // Fall through to tmpdir if localDir is read-only
+    }
+  }
+  const tmpDir = path.resolve(os.tmpdir(), 'maison-de-loriginal-data');
+  try {
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    }
+  } catch {
+    // Keep in-memory cache working even if tmpdir cannot be created
+  }
+  return tmpDir;
+}
+
+const DATA_DIR = resolveDataDir();
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
+const BUNDLED_STORE_PATH = path.resolve(process.cwd(), 'data', 'store.json');
 
 const SEED_ORDERS: OrderRecord[] = [
   {
@@ -126,12 +165,42 @@ const SEED_ORDERS: OrderRecord[] = [
     address: 'Road 71, Gulshan 2',
     zone: 'Inside Dhaka',
     items: '1x 1 Million Night Elixir, 1x Good Girl Blush Gift Set',
-    lineItems: [],
+    lineItems: [
+      {
+        id: 'li-1',
+        productId: '1-million-night-elixir',
+        name: '1 Million Night Elixir',
+        brand: 'Rabanne',
+        spec: '100ML · Parfum Elixir',
+        qty: 1,
+        price: 16875,
+        basePrice: 13500,
+        isPreOrder: false,
+        sourceWeb: 'fragrancebd',
+        sourceName: 'FragranceBD',
+        sourceUrl: 'https://fragrancebd.com',
+      },
+      {
+        id: 'li-2',
+        productId: 'good-girl-blush-giftset',
+        name: 'Good Girl Blush Gift Set',
+        brand: 'Carolina Herrera',
+        spec: 'Curated 2-Piece Set',
+        qty: 1,
+        price: 18815,
+        basePrice: 15050,
+        isPreOrder: false,
+        sourceWeb: 'sundora',
+        sourceName: 'Sundora',
+        sourceUrl: 'https://sundora.com.bd',
+      },
+    ],
     total: 35690,
     status: 'pending',
     priority: true,
     date: 'Dec 2026',
     createdAt: Date.now() - 3600_000 * 4,
+    sourceWebs: ['FragranceBD', 'Sundora'],
   },
   {
     ref: 'ORD-73104M',
@@ -142,12 +211,28 @@ const SEED_ORDERS: OrderRecord[] = [
     address: 'Road 44, Gulshan 1',
     zone: 'Inside Dhaka',
     items: '1x Invictus Gift Set',
-    lineItems: [],
+    lineItems: [
+      {
+        id: 'li-3',
+        productId: 'invictus-giftset',
+        name: 'Invictus Gift Set',
+        brand: 'Rabanne',
+        spec: '100ML EDT + 150ML Deodorant',
+        qty: 1,
+        price: 16630,
+        basePrice: 13300,
+        isPreOrder: false,
+        sourceWeb: 'perfumeshop',
+        sourceName: 'Perfume Shop BD',
+        sourceUrl: 'https://perfumeshop.com.bd',
+      },
+    ],
     total: 16630,
     status: 'confirmed',
     priority: false,
     date: 'Feb 2026',
     createdAt: Date.now() - 3600_000 * 48,
+    sourceWebs: ['Perfume Shop BD'],
   },
   {
     ref: 'ORD-72891K',
@@ -158,12 +243,28 @@ const SEED_ORDERS: OrderRecord[] = [
     address: 'Banani Block E',
     zone: 'Inside Dhaka',
     items: '1x Good Girl Blush Gift Set',
-    lineItems: [],
+    lineItems: [
+      {
+        id: 'li-4',
+        productId: 'good-girl-blush-giftset',
+        name: 'Good Girl Blush Gift Set',
+        brand: 'Carolina Herrera',
+        spec: 'Curated 2-Piece Set',
+        qty: 1,
+        price: 20130,
+        basePrice: 16100,
+        isPreOrder: false,
+        sourceWeb: 'sundora',
+        sourceName: 'Sundora',
+        sourceUrl: 'https://sundora.com.bd',
+      },
+    ],
     total: 20130,
     status: 'confirmed',
     priority: false,
     date: 'Jan 2026',
     createdAt: Date.now() - 3600_000 * 96,
+    sourceWebs: ['Sundora'],
   },
   {
     ref: 'ORD-71902S',
@@ -174,34 +275,86 @@ const SEED_ORDERS: OrderRecord[] = [
     address: 'Uttara Sector 7',
     zone: 'Outside Dhaka',
     items: '1x The Most Wanted Intense',
-    lineItems: [],
+    lineItems: [
+      {
+        id: 'li-5',
+        productId: 'the-most-wanted-intense',
+        name: 'The Most Wanted Intense',
+        brand: 'Azzaro',
+        spec: '100ML · Parfum Intense',
+        qty: 1,
+        price: 20630,
+        basePrice: 16500,
+        isPreOrder: false,
+        sourceWeb: 'fragrancebd',
+        sourceName: 'FragranceBD',
+        sourceUrl: 'https://fragrancebd.com',
+      },
+    ],
     total: 20630,
     status: 'delivered',
     priority: false,
     date: 'Mar 2026',
     createdAt: Date.now() - 3600_000 * 144,
+    sourceWebs: ['FragranceBD'],
   },
 ];
 
 let storeCache: StoreData | null = null;
 
 function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch {
+    // ignore in read-only environments
   }
 }
 
 export function loadStore(): StoreData {
   if (storeCache) return storeCache;
   ensureDataDir();
-  if (fs.existsSync(STORE_PATH)) {
+  const readCandidate = fs.existsSync(STORE_PATH)
+    ? STORE_PATH
+    : fs.existsSync(BUNDLED_STORE_PATH)
+      ? BUNDLED_STORE_PATH
+      : null;
+  if (readCandidate) {
     try {
-      const raw = fs.readFileSync(STORE_PATH, 'utf-8');
+      const raw = fs.readFileSync(readCandidate, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<StoreData>;
       storeCache = {
         catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
         lastSyncedAt: typeof parsed.lastSyncedAt === 'number' ? parsed.lastSyncedAt : null,
-        orders: Array.isArray(parsed.orders) && parsed.orders.length > 0 ? parsed.orders : SEED_ORDERS,
+        orders:
+          Array.isArray(parsed.orders) && parsed.orders.length > 0
+            ? parsed.orders.map((o) => {
+                if (o.sourceWebs && o.sourceWebs.length > 0 && o.lineItems && o.lineItems.length > 0) {
+                  return o;
+                }
+                const seedMatch = SEED_ORDERS.find((so) => so.ref === o.ref);
+                if (seedMatch) {
+                  return {
+                    ...o,
+                    lineItems: seedMatch.lineItems,
+                    sourceWebs: seedMatch.sourceWebs,
+                  };
+                }
+                const derivedWebs = Array.from(
+                  new Set((o.lineItems || []).map((li) => li.sourceName).filter(Boolean) as string[])
+                );
+                return {
+                  ...o,
+                  sourceWebs:
+                    o.sourceWebs && o.sourceWebs.length > 0
+                      ? o.sourceWebs
+                      : derivedWebs.length > 0
+                        ? derivedWebs
+                        : ['Sundora'],
+                };
+              })
+            : SEED_ORDERS,
         preOrders: Array.isArray(parsed.preOrders) ? parsed.preOrders : [],
         clubEmails: Array.isArray(parsed.clubEmails) ? parsed.clubEmails : [],
         adminHash: typeof parsed.adminHash === 'string' ? parsed.adminHash : null,
@@ -224,13 +377,17 @@ export function loadStore(): StoreData {
 }
 
 export function saveStore(data: StoreData): void {
-  ensureDataDir();
   storeCache = data;
-  const resolved = path.resolve(STORE_PATH);
-  if (!resolved.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid store path');
+  try {
+    ensureDataDir();
+    const resolved = path.resolve(STORE_PATH);
+    if (!resolved.startsWith(DATA_DIR + path.sep)) {
+      return;
+    }
+    fs.writeFileSync(resolved, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('Unable to persist store to disk, continuing in memory:', err);
   }
-  fs.writeFileSync(resolved, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export function toPublicProduct(p: ServerProduct): PublicProduct {

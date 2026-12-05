@@ -65,11 +65,16 @@ function computeTelemetry(orders: OrderRecord[], catalog: ReturnType<typeof load
     if (order.lineItems && order.lineItems.length > 0) {
       for (const li of order.lineItems) {
         const entry = priceMap.get(li.productId);
-        const unitBase = entry ? entry.basePrice : Math.round(li.price / 1.25);
+        const unitBase =
+          typeof li.basePrice === 'number' && li.basePrice > 0
+            ? li.basePrice
+            : entry
+              ? entry.basePrice
+              : Math.round(li.price / 1.19);
         supplierCost += unitBase * li.qty;
       }
     } else {
-      supplierCost += Math.round(order.total / 1.25);
+      supplierCost += Math.round(order.total / 1.19);
     }
   }
 
@@ -91,12 +96,9 @@ function computeTelemetry(orders: OrderRecord[], catalog: ReturnType<typeof load
   };
 }
 
-async function startServer() {
+export function createApiApp() {
   const app = express();
   app.use(express.json({ limit: '100kb' }));
-
-  // Start background catalog sync immediately
-  startScheduledCatalogSync();
 
   // Public Storefront Endpoints (zero sourcing/markup metadata exposed)
   app.get('/api/products', async (_req, res) => {
@@ -184,7 +186,11 @@ async function startServer() {
           spec: variation.label,
           qty,
           price: variation.price,
+          basePrice: variation.basePrice,
           isPreOrder: !variation.available,
+          sourceWeb: variation.sourceWeb || product.sourceWeb || 'sundora',
+          sourceName: variation.sourceName || product.sourceName || 'Sundora',
+          sourceUrl: variation.sourceUrl || product.sourceUrl || 'https://sundora.com.bd',
         });
       }
     }
@@ -197,6 +203,9 @@ async function startServer() {
     const total = verifiedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
     const ref = 'ORD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
     const zone = zoneRaw === 'outside' ? 'Outside Dhaka' : 'Inside Dhaka';
+    const sourceWebs = Array.from(
+      new Set(verifiedItems.map((i) => i.sourceName).filter(Boolean) as string[])
+    );
 
     const order: OrderRecord = {
       ref,
@@ -215,6 +224,7 @@ async function startServer() {
       priority: true,
       date: 'Just Now',
       createdAt: Date.now(),
+      sourceWebs,
     };
 
     const store = loadStore();
@@ -337,6 +347,24 @@ async function startServer() {
   app.get('/api/admin/overview', requireAdmin, (_req, res) => {
     const store = loadStore();
     const telemetry = computeTelemetry(store.orders, store.catalog);
+
+    const ordersBySource: Record<string, number> = {
+      Sundora: 0,
+      'Perfume Shop BD': 0,
+      FragranceBD: 0,
+    };
+    for (const o of store.orders) {
+      const webs =
+        o.sourceWebs && o.sourceWebs.length > 0
+          ? o.sourceWebs
+          : Array.from(
+              new Set((o.lineItems || []).map((li) => li.sourceName).filter(Boolean) as string[])
+            );
+      for (const w of webs) {
+        ordersBySource[w] = (ordersBySource[w] || 0) + 1;
+      }
+    }
+
     res.json({
       orders: store.orders,
       preOrdersCount: store.preOrders.length,
@@ -344,11 +372,16 @@ async function startServer() {
       catalogCount: store.catalog.length,
       inStockCount: store.catalog.filter((p) => p.available).length,
       multiSourceCount: store.catalog.filter(
-        (p) => p.id.startsWith('psb-') || p.variations.some((v) => v.id.startsWith('psb-'))
+        (p) =>
+          p.id.startsWith('psb-') ||
+          p.id.startsWith('fbd-') ||
+          p.variations.some((v) => v.sourceWeb && v.sourceWeb !== 'sundora')
       ).length,
+      ordersBySource,
       sources: [
-        { name: 'Source A (Sundora)', active: true },
-        { name: 'Source B (Perfume Shop BD)', url: 'https://perfumeshop.com.bd', active: true },
+        { name: 'Sundora', url: 'https://sundora.com.bd', active: true },
+        { name: 'Perfume Shop BD', url: 'https://perfumeshop.com.bd', active: true },
+        { name: 'FragranceBD', url: 'https://fragrancebd.com', active: true },
       ],
       lastSyncedAt: store.lastSyncedAt,
       telemetry,
@@ -383,8 +416,26 @@ async function startServer() {
     });
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API route not found.' });
+  });
+
+  return app;
+}
+
+export async function startServer() {
+  const app = createApiApp();
+
+  // Start background catalog sync immediately
+  startScheduledCatalogSync();
+
+  const isCompiledBundle =
+    path.basename(process.argv[1] || '') === 'server.js' ||
+    import.meta.url.endsWith('/server.js');
+  const isProduction = process.env.NODE_ENV === 'production' || isCompiledBundle;
+
   // Frontend middleware / static serving
-  if (process.env.NODE_ENV !== 'production') {
+  if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -409,4 +460,15 @@ async function startServer() {
   });
 }
 
-void startServer();
+const entryArg = path.basename(process.argv[1] || '');
+const isDirectServerRun =
+  !process.env.VERCEL &&
+  !process.env.AWS_LAMBDA_FUNCTION_NAME &&
+  (entryArg === 'server.ts' ||
+    entryArg === 'server.js' ||
+    entryArg === 'server' ||
+    import.meta.url.endsWith('/server.js'));
+
+if (isDirectServerRun) {
+  void startServer();
+}

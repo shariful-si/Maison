@@ -1,9 +1,27 @@
-import { Lock, Moon, RefreshCw, Sun } from 'lucide-react';
+import { Globe, Lock, Moon, RefreshCw, Sun } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { OrderRecord, OrderStatus, useStore } from '../context/StoreContext';
 
 const STATUS_FILTERS: Array<'all' | OrderStatus> = ['all', 'pending', 'confirmed', 'delivered'];
+const SOURCE_FILTERS = ['all', 'Sundora', 'Perfume Shop BD', 'FragranceBD'] as const;
+type SourceFilter = (typeof SOURCE_FILTERS)[number];
 const ORDER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'delivered'];
+
+const SOURCE_DOMAINS: Record<string, string> = {
+  Sundora: 'sundora.com.bd',
+  'Perfume Shop BD': 'perfumeshop.com.bd',
+  FragranceBD: 'fragrancebd.com',
+};
+
+function getOrderWebSources(order: OrderRecord): string[] {
+  if (order.sourceWebs && order.sourceWebs.length > 0) {
+    return order.sourceWebs;
+  }
+  const fromItems = Array.from(
+    new Set((order.lineItems || []).map((li) => li.sourceName).filter(Boolean) as string[])
+  );
+  return fromItems.length > 0 ? fromItems : ['Sundora'];
+}
 
 interface AdminOverview {
   orders: OrderRecord[];
@@ -12,6 +30,7 @@ interface AdminOverview {
   catalogCount: number;
   inStockCount?: number;
   multiSourceCount?: number;
+  ordersBySource?: Record<string, number>;
   sources?: Array<{ name: string; url?: string; active: boolean }>;
   lastSyncedAt: number | null;
   telemetry: {
@@ -47,6 +66,7 @@ export function AdminDashboardPage() {
   const [isRefreshingCatalog, setIsRefreshingCatalog] = useState(false);
 
   const [activeStatus, setActiveStatus] = useState<'all' | OrderStatus>('all');
+  const [activeSource, setActiveSource] = useState<SourceFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -147,15 +167,20 @@ export function AdminDashboardPage() {
   const filteredOrders = useMemo(() => {
     const orders = overview?.orders || [];
     const q = searchQuery.trim().toLowerCase();
-    return orders.filter(
-      (o) =>
-        (activeStatus === 'all' || o.status === activeStatus) &&
-        (!q ||
-          o.name.toLowerCase().includes(q) ||
-          o.ig.toLowerCase().includes(q) ||
-          o.ref.toLowerCase().includes(q))
-    );
-  }, [overview, activeStatus, searchQuery]);
+    return orders.filter((o) => {
+      const orderWebs = getOrderWebSources(o);
+      const matchesStatus = activeStatus === 'all' || o.status === activeStatus;
+      const matchesSource = activeSource === 'all' || orderWebs.includes(activeSource);
+      const matchesQuery =
+        !q ||
+        o.name.toLowerCase().includes(q) ||
+        o.ig.toLowerCase().includes(q) ||
+        o.ref.toLowerCase().includes(q) ||
+        o.items.toLowerCase().includes(q) ||
+        orderWebs.some((w) => w.toLowerCase().includes(q));
+      return matchesStatus && matchesSource && matchesQuery;
+    });
+  }, [overview, activeStatus, activeSource, searchQuery]);
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface">
@@ -292,6 +317,7 @@ export function AdminDashboardPage() {
                 </div>
               ) : (
                 overview && (
+                  <>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                     <div className="border border-light-outline-variant dark:border-dark-outline-variant p-5 bg-light-surface-container-low dark:bg-dark-surface-container-low">
                       <span className="font-body text-xs font-medium text-light-outline dark:text-dark-outline">
@@ -341,64 +367,123 @@ export function AdminDashboardPage() {
                         {overview.telemetry.margin}%
                       </p>
                     </div>
+                  </div>
 
-                    {/* Multi-Source Inventory Engine Status */}
-                    <div className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  {/* Multi-Source Inventory Engine Status (Full Width) */}
+                  <div className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col gap-4 text-xs">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="flex items-start sm:items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 sm:mt-0 shrink-0" />
                         <div>
-                          <p className="font-headline font-semibold text-light-on-surface dark:text-dark-on-surface">
-                            Multi-Source Engine Active · 2 Connected Sources
+                          <p className="font-headline text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                            Multi-Source Engine Active · {overview.sources?.length || 3} Connected Webs
                           </p>
                           <p className="text-[11px] text-light-outline dark:text-dark-outline">
-                            Web A (sundora.com.bd) + Web B (perfumeshop.com.bd) · Auto stock cross-fulfillment &amp; cheaper price selector (+25% markup)
+                            Web A (sundora.com.bd) + Web B (perfumeshop.com.bd) + Web C (fragrancebd.com) · Auto stock recovery &amp; lowest base price (+19% markup)
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0 text-[11px]">
-                        <span className="px-2.5 py-1 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-medium">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 text-[11px]">
+                        <span className="px-2.5 py-1 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-medium tabular-nums">
                           {overview.inStockCount ?? overview.catalogCount} In Stock
                         </span>
-                        <span className="px-2.5 py-1 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-medium">
-                          {overview.multiSourceCount ?? 0} Dual-Sourced
+                        <span className="px-2.5 py-1 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-medium tabular-nums">
+                          {overview.multiSourceCount ?? 0} Cross-Sourced
                         </span>
                       </div>
                     </div>
+
+                    {/* Connected Sources & Orders Received Breakdown */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                      {(
+                        overview.sources || [
+                          { name: 'Sundora', url: 'https://sundora.com.bd', active: true },
+                          { name: 'Perfume Shop BD', url: 'https://perfumeshop.com.bd', active: true },
+                          { name: 'FragranceBD', url: 'https://fragrancebd.com', active: true },
+                        ]
+                      ).map((src) => {
+                        const orderCount = overview.ordersBySource?.[src.name] ?? 0;
+                        return (
+                          <div
+                            key={src.name}
+                            className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-3.5 py-2.5 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-headline text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                                {src.name}
+                              </p>
+                              <p className="font-body text-[10px] text-light-outline dark:text-dark-outline truncate">
+                                {src.url?.replace(/^https?:\/\//, '')}
+                              </p>
+                            </div>
+                            <span className="font-body text-[11px] font-medium tabular-nums px-2 py-0.5 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low shrink-0">
+                              {orderCount} {orderCount === 1 ? 'order' : 'orders'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
+                </>
                 )
               )}
             </section>
 
             {/* Order Management */}
             <section className="flex flex-col gap-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
+              <div className="flex flex-col gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {STATUS_FILTERS.map((st) => {
+                      const active = activeStatus === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setActiveStatus(st)}
+                          className={`border px-4 py-2 font-body text-xs font-medium capitalize whitespace-nowrap ${
+                            active
+                              ? 'border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
+                              : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, @instagram, ORD ref, or web..."
+                    className="w-full md:w-80 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-4 py-2 font-body text-xs focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+                  />
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
-                  {STATUS_FILTERS.map((st) => {
-                    const active = activeStatus === st;
+                  <span className="font-body text-[11px] uppercase tracking-wider text-light-outline dark:text-dark-outline mr-1">
+                    Source Web:
+                  </span>
+                  {SOURCE_FILTERS.map((src) => {
+                    const active = activeSource === src;
                     return (
                       <button
-                        key={st}
+                        key={src}
                         type="button"
-                        onClick={() => setActiveStatus(st)}
-                        className={`border px-4 py-2 font-body text-xs font-medium capitalize whitespace-nowrap ${
+                        onClick={() => setActiveSource(src)}
+                        className={`border px-3 py-1 font-body text-[11px] font-medium whitespace-nowrap transition-colors ${
                           active
                             ? 'border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                            : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary'
                         }`}
                       >
-                        {st}
+                        {src === 'all' ? 'All Webs' : src}
                       </button>
                     );
                   })}
                 </div>
-
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, @instagram, or ORD ref..."
-                  className="w-full md:w-80 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-4 py-2 font-body text-xs focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
-                />
               </div>
 
               <div className="flex flex-col gap-4">
@@ -407,12 +492,14 @@ export function AdminDashboardPage() {
                     No orders match the current filter.
                   </div>
                 ) : (
-                  filteredOrders.map((o) => (
+                  filteredOrders.map((o) => {
+                    const orderWebs = getOrderWebSources(o);
+                    return (
                     <article
                       key={o.ref}
                       className="border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 bg-light-surface dark:bg-dark-surface"
                     >
-                      <div className="flex flex-col gap-2 min-w-0">
+                      <div className="flex flex-col gap-2.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                           <span className="font-body text-xs font-semibold tabular-nums">
                             {o.ref}
@@ -432,9 +519,54 @@ export function AdminDashboardPage() {
                             {o.ig}
                           </span>
                         </p>
-                        <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant break-words">
-                          {o.items}
-                        </p>
+
+                        {/* Webs Order Received From */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-light-outline dark:text-dark-outline">
+                            <Globe className="w-3 h-3" />
+                            Order Web{orderWebs.length > 1 ? 's' : ''}:
+                          </span>
+                          {orderWebs.map((webName) => (
+                            <span
+                              key={webName}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 border border-light-primary/30 dark:border-dark-primary/30 bg-light-surface-container-low dark:bg-dark-surface-container-low font-body text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface"
+                            >
+                              <span>{webName}</span>
+                              {SOURCE_DOMAINS[webName] && (
+                                <span className="text-[10px] text-light-outline dark:text-dark-outline">
+                                  ({SOURCE_DOMAINS[webName]})
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Item Breakdown with Per-Item Web Source */}
+                        {o.lineItems && o.lineItems.length > 0 ? (
+                          <div className="flex flex-col gap-1 pt-0.5">
+                            {o.lineItems.map((li) => (
+                              <div
+                                key={li.id}
+                                className="flex flex-wrap items-center gap-2 font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                              >
+                                <span>
+                                  {li.qty}× <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">{li.name}</strong>
+                                  {li.spec ? ` (${li.spec})` : ''}
+                                  {li.isPreOrder ? ' · Pre Order' : ''}
+                                </span>
+                                {li.sourceName && (
+                                  <span className="text-[10px] px-1.5 py-0.5 border border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline">
+                                    via {li.sourceName}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant break-words">
+                            {o.items}
+                          </p>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-5">
@@ -459,7 +591,8 @@ export function AdminDashboardPage() {
                         </div>
                       </div>
                     </article>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </section>

@@ -1,5 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { FragranceCategory, FragranceProduct } from '../data/catalog';
+import {
+  addWishlistId,
+  normalizeWishlistIds,
+  removeWishlistId,
+  resolveWishlistProducts,
+  toggleWishlistId,
+} from '../utils/wishlist';
 
 export interface BagItem {
   id: string;
@@ -16,6 +23,21 @@ export interface BagItem {
 
 export type OrderStatus = 'pending' | 'confirmed' | 'delivered';
 
+export interface OrderItemRecord {
+  id: string;
+  productId: string;
+  name: string;
+  brand: string;
+  spec: string;
+  qty: number;
+  price: number;
+  basePrice?: number;
+  isPreOrder: boolean;
+  sourceWeb?: 'sundora' | 'perfumeshop' | 'fragrancebd';
+  sourceName?: string;
+  sourceUrl?: string;
+}
+
 export interface OrderRecord {
   ref: string;
   name: string;
@@ -24,22 +46,26 @@ export interface OrderRecord {
   email?: string;
   address?: string;
   items: string;
+  lineItems?: OrderItemRecord[];
   total: number;
   zone: string;
   status: OrderStatus;
   priority: boolean;
   date: string;
+  sourceWebs?: string[];
 }
 
 export type AppRoute =
   | { page: 'home'; anchor?: string }
   | { page: 'product'; id: string }
+  | { page: 'wishlist' }
   | { page: 'bag' }
   | { page: 'checkout' }
   | { page: 'order-pending' }
   | { page: 'admin' };
 
 const BAG_STORAGE_KEY = 'maison_bag_v2';
+const WISHLIST_STORAGE_KEY = 'maison_wishlist_v1';
 const LAST_ORDER_STORAGE_KEY = 'maison_last_order_v2';
 const THEME_STORAGE_KEY = 'maison-theme';
 
@@ -52,6 +78,7 @@ function parseRouteFromLocation(): AppRoute {
     const slug = pathname.replace(/^\/product\/?/, '') || search.get('id') || '';
     return { page: 'product', id: decodeURIComponent(slug) };
   }
+  if (pathname === '/wishlist') return { page: 'wishlist' };
   if (pathname === '/bag' || pathname === '/cart') return { page: 'bag' };
   if (pathname === '/checkout') return { page: 'checkout' };
   if (pathname === '/order-pending') return { page: 'order-pending' };
@@ -66,6 +93,8 @@ function buildPathForRoute(route: AppRoute): string {
       return route.anchor ? `/#${route.anchor}` : '/';
     case 'product':
       return `/product/${encodeURIComponent(route.id)}`;
+    case 'wishlist':
+      return '/wishlist';
     case 'bag':
       return '/bag';
     case 'checkout':
@@ -93,6 +122,14 @@ interface StoreContextValue {
   addToBag: (item: BagItem) => void;
   updateBagQty: (id: string, delta: number) => void;
   removeBagItem: (id: string) => void;
+  wishlistIds: string[];
+  wishlistItems: FragranceProduct[];
+  wishlistCount: number;
+  isInWishlist: (productId: string) => boolean;
+  toggleWishlist: (productId: string) => void;
+  addToWishlist: (productId: string) => void;
+  removeFromWishlist: (productId: string) => void;
+  clearWishlist: () => void;
   lastOrder: OrderRecord | null;
   placeOrder: (input: {
     name: string;
@@ -142,6 +179,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return [];
   });
 
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+      if (raw !== null) {
+        return normalizeWishlistIds(JSON.parse(raw));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
   const [lastOrder, setLastOrder] = useState<OrderRecord | null>(() => {
     try {
       return JSON.parse(localStorage.getItem(LAST_ORDER_STORAGE_KEY) || 'null');
@@ -176,6 +225,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [bag]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+    } catch {
+      // ignore
+    }
+  }, [wishlistIds]);
 
   const reloadCatalog = useCallback(async () => {
     setIsLoadingCatalog(true);
@@ -251,6 +308,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     () => bag.reduce((sum, item) => sum + item.price * item.qty, 0),
     [bag]
   );
+
+  const isInWishlist = useCallback(
+    (productId: string) => wishlistIds.includes(productId),
+    [wishlistIds]
+  );
+
+  const toggleWishlist = useCallback((productId: string) => {
+    setWishlistIds((prev) => toggleWishlistId(prev, productId));
+  }, []);
+
+  const addToWishlist = useCallback((productId: string) => {
+    setWishlistIds((prev) => addWishlistId(prev, productId));
+  }, []);
+
+  const removeFromWishlist = useCallback((productId: string) => {
+    setWishlistIds((prev) => removeWishlistId(prev, productId));
+  }, []);
+
+  const clearWishlist = useCallback(() => {
+    setWishlistIds([]);
+  }, []);
+
+  const wishlistItems = useMemo(
+    () => resolveWishlistProducts(wishlistIds, products),
+    [wishlistIds, products]
+  );
+
+  const wishlistCount = isLoadingCatalog ? wishlistIds.length : wishlistItems.length;
 
   const placeOrder = useCallback(
     async (input: {
@@ -337,6 +422,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addToBag,
     updateBagQty,
     removeBagItem,
+    wishlistIds,
+    wishlistItems,
+    wishlistCount,
+    isInWishlist,
+    toggleWishlist,
+    addToWishlist,
+    removeFromWishlist,
+    clearWishlist,
     lastOrder,
     placeOrder,
     submitPreOrder,

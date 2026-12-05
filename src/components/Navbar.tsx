@@ -1,4 +1,4 @@
-import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
+import { Heart, Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../context/StoreContext';
@@ -7,7 +7,7 @@ import { FragranceImage } from './FragranceImage';
 const SPRING_EASE = { type: 'spring' as const, stiffness: 120, damping: 25 };
 
 export function HomeNavbar() {
-  const { navigate, isDark, toggleTheme, bagCount, products } = useStore();
+  const { navigate, isDark, toggleTheme, bagCount, wishlistCount, products } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,6 +133,20 @@ export function HomeNavbar() {
               className="inline-flex items-center justify-center w-8 h-8 text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-300"
             >
               <Search className="w-4 h-4" strokeWidth={1.4} />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Open wishlist"
+              onClick={() => navigate({ page: 'wishlist' })}
+              className="relative inline-flex items-center justify-center w-8 h-8 text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-300"
+            >
+              <Heart className="w-4 h-4" strokeWidth={1.4} />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-[9px] font-body tabular-nums flex items-center justify-center">
+                  {wishlistCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -297,19 +311,33 @@ export function HomeNavbar() {
                 </motion.button>
               ))}
 
-              <motion.button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate({ page: 'bag' });
-                }}
+              <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...SPRING_EASE, delay: 0.38 }}
-                className="mt-4 border border-light-primary dark:border-dark-primary px-8 py-3 font-body text-xs font-medium tracking-[-0.005em]"
+                className="mt-4 flex flex-wrap items-center justify-center gap-3"
               >
-                Shopping Bag ({bagCount})
-              </motion.button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate({ page: 'wishlist' });
+                  }}
+                  className="border border-light-outline-variant dark:border-dark-outline-variant px-6 py-3 font-body text-xs font-medium tracking-[-0.005em]"
+                >
+                  Wishlist ({wishlistCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate({ page: 'bag' });
+                  }}
+                  className="border border-light-primary dark:border-dark-primary px-8 py-3 font-body text-xs font-medium tracking-[-0.005em]"
+                >
+                  Shopping Bag ({bagCount})
+                </button>
+              </motion.div>
             </div>
 
             <motion.div

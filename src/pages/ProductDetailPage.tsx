@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronUp, Moon, ShoppingBag, Sun, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Heart, Moon, ShoppingBag, Sun, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { HomeFooter } from '../components/Footer';
@@ -22,6 +22,9 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
     toggleTheme,
     bagCount,
     addToBag,
+    wishlistCount,
+    isInWishlist,
+    toggleWishlist,
     submitPreOrder,
   } = useStore();
 
@@ -95,8 +98,10 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
     );
   }
 
-  const activeVariation = product.variations[activeVarIdx] || product.variations[0];
-  const galleryImages = product.images.length > 0 ? product.images : [product.img];
+  const isSaved = isInWishlist(product.id);
+  const variations = product.variations ?? [{ id: 'std', label: product.concentration, price: product.price, available: product.available }];
+  const activeVariation = variations[activeVarIdx] || variations[0];
+  const galleryImages = product.images && product.images.length > 0 ? product.images : [product.img];
   const activeImg = galleryImages[activeImageIdx] || product.img;
 
   const pushCurrentToBag = () => {
@@ -194,6 +199,16 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
             <button
               type="button"
+              aria-label="Open wishlist"
+              onClick={() => navigate({ page: 'wishlist' })}
+              className="inline-flex items-center justify-center gap-2 h-9 sm:h-10 px-3 sm:px-3.5 border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+            >
+              <Heart className="w-4 h-4" strokeWidth={1.4} />
+              <span className="font-body text-xs font-medium tabular-nums">{wishlistCount}</span>
+            </button>
+
+            <button
+              type="button"
               aria-label="Shopping Bag"
               onClick={() => navigate({ page: 'bag' })}
               className="inline-flex items-center justify-center gap-2 h-9 sm:h-10 px-3.5 sm:px-4 border border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
@@ -245,7 +260,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
             {galleryImages.length > 1 && (
               <div className="grid grid-cols-4 gap-3">
-                {galleryImages.slice(0, 4).map((src, idx) => (
+                {galleryImages.slice(0, 4).map((src: string, idx: number) => (
                   <button
                     key={src + idx}
                     type="button"
@@ -299,18 +314,18 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
             </p>
 
             {/* Variations */}
-            {product.variations.length > 0 && (
+            {variations.length > 0 && (
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <span className="font-body text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                     Select Edition / Size
                   </span>
                   <span className="font-body text-xs text-light-outline dark:text-dark-outline">
-                    {product.variations.length} {product.variations.length === 1 ? 'Option' : 'Options'}
+                    {variations.length} {variations.length === 1 ? 'Option' : 'Options'}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {product.variations.map((v, idx) => {
+                  {variations.map((v, idx) => {
                     const selected = idx === activeVarIdx;
                     return (
                       <button
@@ -369,8 +384,8 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
               top={product.top}
               heart={product.heart}
               base={product.base}
-              longevity={product.longevity}
-              sillage={product.sillage}
+              longevity={product.longevity ?? '8 - 12 Hours'}
+              sillage={product.sillage ?? 'Moderate Projection'}
             />
 
             {/* Purchase Actions */}
@@ -412,6 +427,23 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
               >
                 <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.4} />
                 <span>{buttonLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={isSaved}
+                onClick={() => toggleWishlist(product.id)}
+                className={`w-full inline-flex items-center justify-center gap-2 border py-3 font-body text-xs font-medium tracking-[-0.005em] transition-colors duration-200 ${
+                  isSaved
+                    ? 'border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline hover:border-light-primary dark:hover:border-dark-primary hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                }`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`}
+                  strokeWidth={1.4}
+                />
+                <span>{isSaved ? 'Saved to Wishlist' : 'Save to Wishlist'}</span>
               </button>
 
               {!activeVariation.available && (

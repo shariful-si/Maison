@@ -72,9 +72,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 14000,
     basePrice: 11200, // Web A was 11625 (sold out). Web B is 11200 (IN STOCK!)
     available: true,
-    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/LE_MALE_LE_PARFUM_75ML_FRONT_RGB.png?v=1781155432',
+    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/products/PNG_82271680-9358-4827-805c-a44e671e7c03.png?v=1756704261',
     images: [
-      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/LE_MALE_LE_PARFUM_75ML_FRONT_RGB.png?v=1781155432',
+      'https://cdn.shopify.com/s/files/1/0448/0617/6932/products/PNG_82271680-9358-4827-805c-a44e671e7c03.png?v=1756704261',
     ],
     desc: 'Jean Paul Gaultier Le Male Le Parfum is a warm, spicy oriental fragrance dressed in an officer’s black jacket.',
     top: 'Cardamom',
@@ -115,9 +115,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 17250,
     basePrice: 13800, // Web A was 14500 (sold out). Web B is 13800 (IN STOCK!)
     available: true,
-    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/1M_ELIXIR_100ml_PACKSHOT_1_7eb5626a-cead-48b6-a579-33519343ca1e.jpg?v=1781155433',
+    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/1_fd64ce3d-0855-4326-a4c0-dd6594897617.png?v=1792393008',
     images: [
-      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/1M_ELIXIR_100ml_PACKSHOT_1_7eb5626a-cead-48b6-a579-33519343ca1e.jpg?v=1781155433',
+      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/1_fd64ce3d-0855-4326-a4c0-dd6594897617.png?v=1792393008',
     ],
     desc: '1 Million Elixir, the pinnacle of absolute intensity by Rabanne, crafted with deeply hand-picked ingredients.',
     top: 'Davana, Apple',
@@ -150,9 +150,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 13625,
     basePrice: 10900, // Web A was 11400 (sold out). Web B is 10900 (IN STOCK!)
     available: true,
-    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/ADG_PROFONDO_EDP_75ML_3614272866638_BOTTLE.jpg?v=1781155436',
+    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/3614273953856_1.png?v=1791084397',
     images: [
-      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/ADG_PROFONDO_EDP_75ML_3614272866638_BOTTLE.jpg?v=1781155436',
+      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/3614273953856_1.png?v=1791084397',
     ],
     desc: 'The contemporary and intense masculine interpretation of Acqua Di Giò, fusing marine accords and woody aromatic essences.',
     top: 'Marine Notes, Green Mandarin, Aquozone',
@@ -193,9 +193,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 20000,
     basePrice: 16000, // Web A was 16800 (sold out). Web B is 16000 (IN STOCK!)
     available: true,
-    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/GG_EDP_80ML_BOTTLE_2_3cc6fcf4-131d-4eb7-a72a-605bb9930f81.jpg?v=1781155433',
+    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/GGRefillIconSCH-38733.png?v=1794909687',
     images: [
-      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/GG_EDP_80ML_BOTTLE_2_3cc6fcf4-131d-4eb7-a72a-605bb9930f81.jpg?v=1781155433',
+      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/GGRefillIconSCH-38733.png?v=1794909687',
     ],
     desc: 'Carolina Herrera Good Girl is a sensual, evocative fragrance born of the beautiful contradictions of modern femininity.',
     top: 'Almond, Coffee, Bergamot, Lemon',
@@ -228,9 +228,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 18125,
     basePrice: 14500, // Web A was 15800 (sold out). Web B is 14500 (IN STOCK!)
     available: true,
-    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/Light_Blue_EDP_100ml.png?v=1781155434',
+    img: 'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/DG_FF26_LB_EDP_100ML_8056669925781_LINEUP_PRIMARY_JPEG_2000X2000_NO_REFL_RGB_300DPI_5c4e9347-c7f8-4b36-b09a-33747ed5ada3.png?v=1791093967',
     images: [
-      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/Light_Blue_EDP_100ml.png?v=1781155434',
+      'https://cdn.shopify.com/s/files/1/0448/0617/6932/files/DG_FF26_LB_EDP_100ML_8056669925781_LINEUP_PRIMARY_JPEG_2000X2000_NO_REFL_RGB_300DPI_5c4e9347-c7f8-4b36-b09a-33747ed5ada3.png?v=1791093967',
     ],
     desc: 'The joy of Mediterranean life captured in a fresh, sun-drenched floral-fruity scent evoking sparkling Italian days.',
     top: 'Sicilian Lemon, Apple, Cedar, Bellflower',
@@ -271,10 +271,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 43750,
     basePrice: 35000,
     available: true,
-    img: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
+    img: 'https://n.nordstrommedia.com/it/54c321d1-8264-4fc7-9f1b-bc3a9d008687.jpeg',
     images: [
-      'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+      'https://n.nordstrommedia.com/it/54c321d1-8264-4fc7-9f1b-bc3a9d008687.jpeg',
     ],
     desc: 'The legendary masterpiece celebrated worldwide. Inspired by the dramatic life of a historic emperor, celebrating strength, power, and success.',
     top: 'Lemon, Pink Pepper, Apple, Bergamot, Blackcurrant',
@@ -315,9 +314,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 21875,
     basePrice: 17500,
     available: true,
-    img: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+    img: 'https://n.nordstrommedia.com/it/e620bc0e-9c9f-4135-b305-c8b12f2cf74e.jpeg',
     images: [
-      'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+      'https://n.nordstrommedia.com/it/e620bc0e-9c9f-4135-b305-c8b12f2cf74e.jpeg',
     ],
     desc: 'An extraordinarily concentrated fragrance steeped in the iconic freshness of Sauvage with an intoxicating heart of spices and a tailored lavender essence.',
     top: 'Nutmeg, Cinnamon, Cardamom, Grapefruit',
@@ -358,9 +357,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 22500,
     basePrice: 18000,
     available: true,
-    img: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
+    img: '/assets/bottles/bleu-de-chanel-edp.png',
     images: [
-      'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
+      '/assets/bottles/bleu-de-chanel-edp.png',
     ],
     desc: 'An ode to masculine freedom expressed in an aromatic-woody fragrance with a captivating trail. A timeless, resolute scent in an enigmatic blue bottle.',
     top: 'Grapefruit, Lemon, Mint, Pink Pepper, Bergamot',
@@ -401,9 +400,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 45000,
     basePrice: 36000,
     available: true,
-    img: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+    img: 'https://n.nordstrommedia.com/it/e3037543-8e56-48e5-9e66-d67167261946.jpeg',
     images: [
-      'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+      'https://n.nordstrommedia.com/it/e3037543-8e56-48e5-9e66-d67167261946.jpeg',
     ],
     desc: 'Opulent, warm and iconic. Tom Ford’s affection for London inspired this scent, reminiscent of an English gentleman’s club, redolent with spice.',
     top: 'Tobacco Leaf, Spicy Notes',
@@ -444,9 +443,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 52500,
     basePrice: 42000,
     available: true,
-    img: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
+    img: 'https://n.nordstrommedia.com/it/b0f66c60-ac40-4390-9b6e-af7aac9b5301.jpeg',
     images: [
-      'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80',
+      'https://n.nordstrommedia.com/it/b0f66c60-ac40-4390-9b6e-af7aac9b5301.jpeg',
     ],
     desc: 'The extrait de parfum augments the strength and radiance of the fragrance’s amber woody floral aura. In this exalted version, jasmine blossoms and woody musks engage in an alchemy of the senses.',
     top: 'Bitter Almond, Saffron',
@@ -479,9 +478,9 @@ export const PERFUMESHOP_VERIFIED_CATALOG: ServerProduct[] = [
     price: 8125,
     basePrice: 6500,
     available: true,
-    img: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+    img: 'https://armaf.com/cdn/shop/files/Q-106DCLUBDENUITINTENSE_M_FIF_35eb8c44-1c07-4d2a-8164-6e4f1b2b8b41.jpg?v=1739111440&width=1200',
     images: [
-      'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
+      'https://armaf.com/cdn/shop/files/Q-106DCLUBDENUITINTENSE_M_FIF_35eb8c44-1c07-4d2a-8164-6e4f1b2b8b41.jpg?v=1739111440&width=1200',
     ],
     desc: 'A provocative woody spicy scent that opens with fresh fruity notes of lemon, apple and blackcurrant leading to an opulent floral heart of rose and birch.',
     top: 'Lemon, Pineapple, Bergamot, Blackcurrant, Apple',
