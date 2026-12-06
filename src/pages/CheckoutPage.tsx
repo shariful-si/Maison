@@ -1,18 +1,38 @@
 import { ArrowLeft, Moon, Sun } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
+import { recordUserOrder } from '../services/userService';
 
 export function CheckoutPage() {
   const { bag, bagTotal, placeOrder, navigate, isDark, toggleTheme } = useStore();
+  const { user, profile } = useAuth();
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(profile?.displayName || user?.displayName || '');
   const [ig, setIg] = useState('@');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [zone, setZone] = useState('dhaka');
+  const [phone, setPhone] = useState(profile?.phone || '');
+  const [email, setEmail] = useState(profile?.email || user?.email || '');
+  const [address, setAddress] = useState(profile?.address || '');
+  const [zone, setZone] = useState(
+    profile?.zone?.toLowerCase().includes('outside') ? 'outside' : 'dhaka'
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setName((prev) => prev || profile.displayName || '');
+      setEmail((prev) => prev || profile.email || '');
+      setPhone((prev) => prev || profile.phone || '');
+      setAddress((prev) => prev || profile.address || '');
+      if (profile.zone) {
+        setZone(profile.zone.toLowerCase().includes('outside') ? 'outside' : 'dhaka');
+      }
+    } else if (user) {
+      setName((prev) => prev || user.displayName || '');
+      setEmail((prev) => prev || user.email || '');
+    }
+  }, [profile, user]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -24,7 +44,28 @@ export function CheckoutPage() {
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await placeOrder({ name, ig: ig.trim(), phone, email, address, zone });
+      const createdOrder = await placeOrder({
+        name,
+        ig: ig.trim(),
+        phone,
+        email,
+        address,
+        zone,
+        userId: user?.uid,
+      });
+      if (user) {
+        void recordUserOrder(user.uid, {
+          ref: createdOrder.ref,
+          userId: user.uid,
+          items: createdOrder.items,
+          total: createdOrder.total,
+          status: createdOrder.status,
+          zone: createdOrder.zone,
+          address: address.trim(),
+          phone: phone.trim(),
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
       navigate({ page: 'order-pending' });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to place your reservation.');
@@ -97,6 +138,34 @@ export function CheckoutPage() {
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-7 flex flex-col gap-6">
+              {user ? (
+                <div className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Signed in as <strong className="text-light-on-surface dark:text-dark-on-surface">{profile?.displayName || user.email}</strong> — order will be saved to your account.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ page: 'account' })}
+                    className="font-body text-xs font-medium underline shrink-0"
+                  >
+                    Account
+                  </button>
+                </div>
+              ) : (
+                <div className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Sign in with Google or Apple to save your details and track orders.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ page: 'login', returnTo: 'checkout' })}
+                    className="border border-light-primary dark:border-dark-primary px-3.5 py-1.5 font-body text-xs font-medium shrink-0 hover:bg-light-primary hover:text-light-on-primary dark:hover:bg-dark-primary dark:hover:text-dark-on-primary transition-colors"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              )}
+
               <label className="flex flex-col gap-2">
                 <span className="font-body text-xs font-semibold">First Name</span>
                 <input

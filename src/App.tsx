@@ -1,8 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AuthProvider } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
+import { AccountPage } from './pages/AccountPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 import { OrderPendingPage } from './pages/OrderPendingPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ShoppingBagPage } from './pages/ShoppingBagPage';
@@ -26,6 +30,10 @@ function AppRoutes() {
         return <OrderPendingPage />;
       case 'admin':
         return <AdminDashboardPage />;
+      case 'login':
+        return <LoginPage returnTo={route.returnTo} />;
+      case 'account':
+        return <AccountPage />;
       case 'home':
       default:
         return <HomePage />;
@@ -49,8 +57,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <AppRoutes />
-    </StoreProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <StoreProvider>
+          <AppRoutes />
+        </StoreProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

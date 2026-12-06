@@ -7,6 +7,7 @@ import {
   resolveWishlistProducts,
   toggleWishlistId,
 } from '../utils/wishlist';
+import { auth } from '../lib/firebase';
 
 export interface BagItem {
   id: string;
@@ -62,7 +63,9 @@ export type AppRoute =
   | { page: 'bag' }
   | { page: 'checkout' }
   | { page: 'order-pending' }
-  | { page: 'admin' };
+  | { page: 'admin' }
+  | { page: 'login'; returnTo?: string }
+  | { page: 'account' };
 
 const BAG_STORAGE_KEY = 'maison_bag_v2';
 const WISHLIST_STORAGE_KEY = 'maison_wishlist_v1';
@@ -83,6 +86,11 @@ function parseRouteFromLocation(): AppRoute {
   if (pathname === '/checkout') return { page: 'checkout' };
   if (pathname === '/order-pending') return { page: 'order-pending' };
   if (pathname === '/admin') return { page: 'admin' };
+  if (pathname === '/login' || pathname === '/signin') {
+    const returnTo = search.get('returnTo') || undefined;
+    return { page: 'login', returnTo };
+  }
+  if (pathname === '/account' || pathname === '/profile') return { page: 'account' };
 
   return { page: 'home', anchor: hash || undefined };
 }
@@ -103,6 +111,10 @@ function buildPathForRoute(route: AppRoute): string {
       return '/order-pending';
     case 'admin':
       return '/admin';
+    case 'login':
+      return route.returnTo ? `/login?returnTo=${encodeURIComponent(route.returnTo)}` : '/login';
+    case 'account':
+      return '/account';
   }
 }
 
@@ -138,6 +150,7 @@ interface StoreContextValue {
     email: string;
     address: string;
     zone: string;
+    userId?: string;
   }) => Promise<OrderRecord>;
   submitPreOrder: (input: {
     productId: string;
@@ -363,10 +376,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       email: string;
       address: string;
       zone: string;
+      userId?: string;
     }) => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (auth.currentUser) {
+        try {
+          const token = await auth.currentUser.getIdToken();
+          headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // fall back to unauthenticated checkout
+        }
+      }
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           ...input,
           items: bag.map((b) => ({

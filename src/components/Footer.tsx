@@ -66,6 +66,13 @@ export function HomeFooter() {
             >
               Collection
             </button>
+            <button
+              type="button"
+              onClick={() => navigate({ page: 'login' })}
+              className="font-body text-xs font-medium text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-200"
+            >
+              Account
+            </button>
             <a
               href="https://instagram.com/maisondeloriginal"
               target="_blank"

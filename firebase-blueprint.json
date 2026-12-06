@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered client profile and preferences in Maison de L'Original",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique user ID matching Firebase Auth UID",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User full name or display title",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Avatar URL or profile image",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact telephone number for delivery",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "description": "Default shipping address in Bangladesh",
+          "maxLength": 300
+        },
+        "zone": {
+          "type": "string",
+          "description": "Preferred shipping zone",
+          "maxLength": 50
+        },
+        "provider": {
+          "type": "string",
+          "description": "Authentication provider (google.com, apple.com, password)",
+          "maxLength": 50
+        },
+        "wishlist": {
+          "type": "array",
+          "description": "List of fragrance product IDs saved by the user"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of account creation",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last profile update",
+          "maxLength": 40
+        }
+      },
+      "required": ["id", "email"]
+    },
+    "UserOrder": {
+      "title": "UserOrder",
+      "description": "Fragrance reservation placed by the authenticated user",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "Order reference code (e.g. ORD-XXXXXX)",
+          "maxLength": 30
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the order owner",
+          "maxLength": 128
+        },
+        "items": {
+          "type": "string",
+          "description": "Summary string of ordered items",
+          "maxLength": 500
+        },
+        "total": {
+          "type": "number",
+          "description": "Order total in BDT"
+        },
+        "status": {
+          "type": "string",
+          "description": "Order fulfillment status",
+          "maxLength": 30
+        },
+        "zone": {
+          "type": "string",
+          "description": "Delivery zone (Inside Dhaka, Outside Dhaka)",
+          "maxLength": 50
+        },
+        "address": {
+          "type": "string",
+          "description": "Delivery shipping address",
+          "maxLength": 300
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp string of order creation",
+          "maxLength": 40
+        }
+      },
+      "required": ["ref", "userId", "total", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "User profile, contact details, shipping address, and wishlist"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/UserOrder"
+      },
+      "description": "Historical orders placed by the user"
+    }
+  }
+}

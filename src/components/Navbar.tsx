@@ -1,6 +1,7 @@
-import { Heart, Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
+import { Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { FragranceImage } from './FragranceImage';
 
@@ -8,6 +9,7 @@ const SPRING_EASE = { type: 'spring' as const, stiffness: 120, damping: 25 };
 
 export function HomeNavbar() {
   const { navigate, isDark, toggleTheme, bagCount, wishlistCount, products } = useStore();
+  const { user, profile } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,6 +148,21 @@ export function HomeNavbar() {
                 <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-[9px] font-body tabular-nums flex items-center justify-center">
                   {wishlistCount}
                 </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-label={user ? 'Open client account' : 'Sign in'}
+              onClick={() => navigate(user ? { page: 'account' } : { page: 'login' })}
+              className="relative inline-flex items-center justify-center w-8 h-8 text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-300"
+            >
+              {user ? (
+                <span className="w-6 h-6 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-[10px] font-body font-semibold flex items-center justify-center">
+                  {(profile?.displayName || user.displayName || user.email || 'M')[0].toUpperCase()}
+                </span>
+              ) : (
+                <User className="w-4 h-4" strokeWidth={1.4} />
               )}
             </button>
 
@@ -317,6 +334,16 @@ export function HomeNavbar() {
                 transition={{ ...SPRING_EASE, delay: 0.38 }}
                 className="mt-4 flex flex-wrap items-center justify-center gap-3"
               >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate(user ? { page: 'account' } : { page: 'login' });
+                  }}
+                  className="border border-light-outline-variant dark:border-dark-outline-variant px-6 py-3 font-body text-xs font-medium tracking-[-0.005em]"
+                >
+                  {user ? 'My Account' : 'Sign In'}
+                </button>
                 <button
                   type="button"
                   onClick={() => {

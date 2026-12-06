@@ -66,3 +66,85 @@ test('Vercel catch-all handler routes /api/products and normalized /products pat
     );
   }
 });
+
+test('user sync and user orders endpoints enforce Firebase Bearer authentication', async () => {
+  const app = createApiApp();
+  const server = http.createServer(app);
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const unauthSync = await fetch(`${baseUrl}/api/user/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Test Client' }),
+    });
+    assert.equal(unauthSync.status, 401);
+
+    const badTokenSync = await fetch(`${baseUrl}/api/user/sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer invalid.jwt.token',
+      },
+      body: JSON.stringify({ displayName: 'Test Client' }),
+    });
+    assert.equal(badTokenSync.status, 401);
+
+    const unauthOrders = await fetch(`${baseUrl}/api/user/orders/user_123`);
+    assert.equal(unauthOrders.status, 401);
+
+    const badTokenOrders = await fetch(`${baseUrl}/api/user/orders/user_123`, {
+      headers: { Authorization: 'Bearer invalid.jwt.token' },
+    });
+    assert.equal(badTokenOrders.status, 401);
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+});
+
+test('admin overview includes usersCount and users array when authorized', async () => {
+  const prevPasscode = process.env.ADMIN_PASSCODE;
+  process.env.ADMIN_PASSCODE = 'test-passcode-123';
+  const app = createApiApp();
+  const server = http.createServer(app);
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-passcode-123' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const overviewRes = await fetch(`${baseUrl}/api/admin/overview`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(overviewRes.status, 200);
+    const overview = (await overviewRes.json()) as {
+      usersCount: number;
+      users: unknown[];
+    };
+    assert.equal(typeof overview.usersCount, 'number');
+    assert.ok(Array.isArray(overview.users));
+  } finally {
+    if (prevPasscode === undefined) {
+      delete process.env.ADMIN_PASSCODE;
+    } else {
+      process.env.ADMIN_PASSCODE = prevPasscode;
+    }
+    await new Promise<void>((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+});
+

@@ -107,6 +107,19 @@ export interface OrderRecord {
   date: string;
   createdAt: number;
   sourceWebs?: string[];
+  userId?: string;
+}
+
+export interface ServerUserRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  phone?: string;
+  address?: string;
+  zone?: string;
+  provider?: string;
+  createdAt: number;
+  lastLoginAt: number;
 }
 
 export interface PreOrderRecord {
@@ -126,6 +139,7 @@ export interface StoreData {
   preOrders: PreOrderRecord[];
   clubEmails: string[];
   adminHash: string | null;
+  users: ServerUserRecord[];
 }
 
 function resolveDataDir(): string {
@@ -365,6 +379,7 @@ export function loadStore(): StoreData {
         preOrders: Array.isArray(parsed.preOrders) ? parsed.preOrders : [],
         clubEmails: Array.isArray(parsed.clubEmails) ? parsed.clubEmails : [],
         adminHash: typeof parsed.adminHash === 'string' ? parsed.adminHash : null,
+        users: Array.isArray(parsed.users) ? parsed.users : [],
       };
       return storeCache;
     } catch {
@@ -378,6 +393,7 @@ export function loadStore(): StoreData {
     preOrders: [],
     clubEmails: [],
     adminHash: null,
+    users: [],
   };
   saveStore(storeCache);
   return storeCache;

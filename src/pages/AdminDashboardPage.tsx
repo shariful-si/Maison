@@ -25,6 +25,17 @@ function getOrderWebSources(order: OrderRecord): string[] {
 
 interface AdminOverview {
   orders: OrderRecord[];
+  usersCount?: number;
+  users?: Array<{
+    id: string;
+    email: string;
+    displayName: string;
+    provider?: string;
+    phone?: string;
+    zone?: string;
+    createdAt?: number;
+    lastLoginAt?: number;
+  }>;
   preOrdersCount: number;
   clubCount: number;
   catalogCount: number;
@@ -595,6 +606,58 @@ export function AdminDashboardPage() {
                   })
                 )}
               </div>
+            </section>
+
+            {/* Registered Clients & Login Activity */}
+            <section className="flex flex-col gap-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="font-headline text-xl font-semibold tracking-[-0.02em]">
+                  Client Accounts ({overview?.usersCount ?? overview?.users?.length ?? 0})
+                </h2>
+                <span className="font-body text-xs text-light-outline dark:text-dark-outline">
+                  Synced from Google, Apple &amp; Email logins
+                </span>
+              </div>
+              {!overview?.users || overview.users.length === 0 ? (
+                <div className="border border-light-outline-variant dark:border-dark-outline-variant p-8 text-center font-body text-xs text-light-outline dark:text-dark-outline">
+                  No registered client logins recorded yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {overview.users.map((u) => (
+                    <article
+                      key={u.id}
+                      className="border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-5 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-headline text-sm font-semibold truncate">
+                          {u.displayName || 'Client'}
+                        </span>
+                        <span className="border border-light-outline-variant dark:border-dark-outline-variant px-2 py-0.5 font-body text-[10px] uppercase tracking-wider text-light-outline dark:text-dark-outline shrink-0">
+                          {u.provider === 'apple.com'
+                            ? 'Apple'
+                            : u.provider === 'google.com'
+                              ? 'Google'
+                              : 'Email'}
+                        </span>
+                      </div>
+                      <span className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {u.email}
+                      </span>
+                      {u.phone && (
+                        <span className="font-body text-[11px] text-light-outline dark:text-dark-outline">
+                          {u.phone} {u.zone ? `· ${u.zone}` : ''}
+                        </span>
+                      )}
+                      {u.lastLoginAt && (
+                        <span className="font-body text-[11px] text-light-outline dark:text-dark-outline">
+                          Last active: {new Date(u.lastLoginAt).toLocaleDateString()}
+                        </span>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
           </>
         )}

@@ -12,6 +12,7 @@ import {
   toPublicProduct,
   verifyPasscodeHash,
 } from './store';
+import { verifyFirebaseIdToken } from './verifyFirebaseToken';
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const activeTokens = new Map<string, number>();
@@ -135,6 +136,7 @@ export function createApiApp() {
       address?: unknown;
       zone?: unknown;
       items?: unknown;
+      userId?: unknown;
     };
 
     const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -143,6 +145,10 @@ export function createApiApp() {
     const email = typeof body.email === 'string' ? body.email.trim() : '';
     const address = typeof body.address === 'string' ? body.address.trim() : '';
     const zoneRaw = typeof body.zone === 'string' ? body.zone.trim() : 'dhaka';
+    const authHeader = req.headers.authorization || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const decodedUser = bearerToken ? await verifyFirebaseIdToken(bearerToken) : null;
+    const userId = decodedUser?.sub;
 
     if (!name || name.length > 100) {
       res.status(400).json({ error: 'Please provide your name.' });
@@ -232,6 +238,7 @@ export function createApiApp() {
       date: 'Just Now',
       createdAt: Date.now(),
       sourceWebs,
+      userId,
     };
 
     const store = loadStore();
@@ -296,6 +303,91 @@ export function createApiApp() {
       });
     }
     res.status(201).json({ ok: true });
+  });
+
+  // User Profile & Order Sync Endpoints (Backend storage for user data)
+  app.post('/api/user/sync', async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const decoded = await verifyFirebaseIdToken(token);
+    if (!decoded) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+
+    const body = req.body as {
+      displayName?: unknown;
+      phone?: unknown;
+      address?: unknown;
+      zone?: unknown;
+      provider?: unknown;
+    };
+    const id = decoded.sub;
+    const email = (decoded.email || '').trim();
+    if (!id) {
+      res.status(400).json({ error: 'Invalid user token.' });
+      return;
+    }
+    const displayName =
+      typeof body.displayName === 'string' && body.displayName.trim()
+        ? body.displayName.trim().slice(0, 100)
+        : decoded.name || '';
+    const phone =
+      typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : undefined;
+    const address =
+      typeof body.address === 'string' ? body.address.trim().slice(0, 300) : undefined;
+    const zone = typeof body.zone === 'string' ? body.zone.trim().slice(0, 50) : undefined;
+    const provider =
+      typeof body.provider === 'string' && body.provider.trim()
+        ? body.provider.trim().slice(0, 50)
+        : decoded.firebase?.sign_in_provider || 'password';
+
+    const store = loadStore();
+    const existingUsers = Array.isArray(store.users) ? store.users : [];
+    const idx = existingUsers.findIndex((u) => u.id === id);
+    const now = Date.now();
+
+    const updatedUser = {
+      id,
+      email: email || existingUsers[idx]?.email || '',
+      displayName: displayName || existingUsers[idx]?.displayName || 'Client',
+      phone: phone ?? existingUsers[idx]?.phone,
+      address: address ?? existingUsers[idx]?.address,
+      zone: zone ?? existingUsers[idx]?.zone,
+      provider: provider || existingUsers[idx]?.provider || 'password',
+      createdAt: existingUsers[idx]?.createdAt ?? now,
+      lastLoginAt: now,
+    };
+
+    const nextUsers =
+      idx >= 0
+        ? existingUsers.map((u, i) => (i === idx ? updatedUser : u))
+        : [updatedUser, ...existingUsers];
+
+    saveStore({
+      ...store,
+      users: nextUsers,
+    });
+
+    res.json({ ok: true, user: updatedUser });
+  });
+
+  app.get('/api/user/orders/:userId', async (req, res) => {
+    const userId = String(req.params.userId || '').trim();
+    if (!userId) {
+      res.status(400).json({ error: 'User ID is required.' });
+      return;
+    }
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const decoded = await verifyFirebaseIdToken(token);
+    if (!decoded || decoded.sub !== userId) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const store = loadStore();
+    const userOrders = (store.orders || []).filter((o) => o.userId === userId);
+    res.json({ orders: userOrders });
   });
 
   // Admin Auth & Protected Endpoints
@@ -374,6 +466,8 @@ export function createApiApp() {
 
     res.json({
       orders: store.orders,
+      usersCount: (store.users || []).length,
+      users: (store.users || []).slice(0, 50),
       preOrdersCount: store.preOrders.length,
       clubCount: store.clubEmails.length,
       catalogCount: store.catalog.length,

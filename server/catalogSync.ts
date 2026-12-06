@@ -430,55 +430,59 @@ export async function syncCatalogFromSource(force = false): Promise<ServerProduc
       const collected: ServerProduct[] = [];
       const seenHandles = new Set<string>();
 
-      for (let page = 1; page <= 10; page++) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 3500);
-        let res: Response;
-        try {
-          res = await fetch(`https://sundora.com.bd/products.json?limit=250&page=${page}`, {
-            headers: {
-              Accept: 'application/json',
-              'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-            },
-            signal: controller.signal,
-          });
-        } catch {
+      try {
+        for (let page = 1; page <= 10; page++) {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 3500);
+          let res: Response;
+          try {
+            res = await fetch(`https://sundora.com.bd/products.json?limit=250&page=${page}`, {
+              headers: {
+                Accept: 'application/json',
+                'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+              },
+              signal: controller.signal,
+            });
+          } catch {
+            clearTimeout(timeout);
+            break;
+          }
           clearTimeout(timeout);
-          break;
-        }
-        clearTimeout(timeout);
-        if (!res.ok) break;
-        const data = (await res.json()) as { products?: ShopifyProduct[] };
-        const rawProducts = data.products || [];
-        if (!rawProducts.length) break;
+          if (!res.ok) break;
+          const data = (await res.json()) as { products?: ShopifyProduct[] };
+          const rawProducts = data.products || [];
+          if (!rawProducts.length) break;
 
-        const EXCLUDED_TYPES = new Set([
-          'TOYS',
-          'BOOK',
-          'BOOKS',
-          'COSMETICS',
-          'COSMETICS AND MAKEUP',
-          'MAKEUP',
-          'SKINCARE',
-          'CANDLE',
-        ]);
-        for (const item of rawProducts) {
-          const pType = (item.product_type || '').trim().toUpperCase();
-          if (EXCLUDED_TYPES.has(pType)) continue;
-          const title = (item.title || '').toLowerCase();
-          if (/\b(toy|doll|puzzle|book|novel|skincare|cleanser|cream|serum|lipstick|mascara)\b/.test(title)) {
-            continue;
+          const EXCLUDED_TYPES = new Set([
+            'TOYS',
+            'BOOK',
+            'BOOKS',
+            'COSMETICS',
+            'COSMETICS AND MAKEUP',
+            'MAKEUP',
+            'SKINCARE',
+            'CANDLE',
+          ]);
+          for (const item of rawProducts) {
+            const pType = (item.product_type || '').trim().toUpperCase();
+            if (EXCLUDED_TYPES.has(pType)) continue;
+            const title = (item.title || '').toLowerCase();
+            if (/\b(toy|doll|puzzle|book|novel|skincare|cleanser|cream|serum|lipstick|mascara)\b/.test(title)) {
+              continue;
+            }
+            if (seenHandles.has(item.handle)) continue;
+            const mapped = transformShopifyProduct(item);
+            if (mapped) {
+              seenHandles.add(item.handle);
+              collected.push(mapped);
+            }
           }
-          if (seenHandles.has(item.handle)) continue;
-          const mapped = transformShopifyProduct(item);
-          if (mapped) {
-            seenHandles.add(item.handle);
-            collected.push(mapped);
-          }
-        }
 
-        if (rawProducts.length < 250) break;
+          if (rawProducts.length < 250) break;
+        }
+      } catch {
+        // use collected so far or fallback to store
       }
 
       // Multi-source aggregation across 3 connected web sources:
